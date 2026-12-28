@@ -18,7 +18,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg
           git clone https://github.com/Plachtaa/seed-vc.git
           pip install -r seed-vc/requirements.txt
-          pip install edge-tts pandas pillow requests
+          pip install gTTS edge-tts pandas pillow requests
       - name: Render & Send to Drive
         env:
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
