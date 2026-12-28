@@ -2,9 +2,10 @@ import os, re, base64, subprocess, urllib.parse, requests
 import pandas as pd
 from PIL import Image
 from io import BytesIO
+from gtts import gTTS
 
 SHEET_ID = "12AxWuEQnaY6pIX5aX-Il2UPDMz5Nmqwx8eDyNtsuXqo"
-VOICE_URL = "https://drive.google.com/uc?export=download&id=1nS16o_D1xAxVS3QMzLnYACnBtktxbfyF"
+VOICE_FILE_ID = "1nS16o_D1xAxVS3QMzLnYACnBtktxbfyF"
 WEB_APP_URL = os.environ["APPS_SCRIPT_URL"]
 
 print("1. Sheet padh rahe hain...")
@@ -18,8 +19,10 @@ if len(ready_rows) == 0:
     exit(0)
 
 print("2. Voice sample download ho rahi hai...")
+session = requests.Session()
+voice_resp = session.get(f"https://drive.usercontent.google.com/download?id={VOICE_FILE_ID}&export=download&confirm=t", timeout=60)
 with open("raw_voice.wav", "wb") as f:
-    f.write(requests.get(VOICE_URL).content)
+    f.write(voice_resp.content)
 
 subprocess.run([
     "ffmpeg", "-y", "-i", "raw_voice.wav", "-t", "15",
@@ -45,9 +48,11 @@ for _, row in ready_rows.iterrows():
             continue
         print(f"Scene {i+1}/{len(pairs)} render ho raha hai...")
 
-        base_mp3, final_wav, part_img, part_mp4 = f"base_{i}.mp3", f"voice_{i}.wav", f"img_{i}.jpg", f"clip_{i}.mp4"
+        raw_mp3, base_mp3, final_wav, part_img, part_mp4 = f"raw_{i}.mp3", f"base_{i}.mp3", f"voice_{i}.wav", f"img_{i}.jpg", f"clip_{i}.mp4"
 
-        subprocess.run(["edge-tts", "--voice", "hi-IN-MadhurNeural", "--rate=+4%", "--text", clean_text, "--write-media", base_mp3], check=True)
+        gTTS(text=clean_text, lang="hi", slow=False).save(raw_mp3)
+        subprocess.run(["ffmpeg", "-y", "-i", raw_mp3, "-filter:a", "atempo=1.08", base_mp3], check=True)
+
         os.makedirs(f"vc_{i}", exist_ok=True)
         subprocess.run([
             "python", "seed-vc/inference.py", "--source", base_mp3, "--target", "clean_ref.wav",
@@ -62,7 +67,7 @@ for _, row in ready_rows.iterrows():
 
         prompt = urllib.parse.quote(f"Cinematic documentary realistic photography, Indian heritage, dramatic lighting, no faces: {img_desc}")
         img_url = f"https://image.pollinations.ai/prompt/{prompt}?width=1280&height=768&nologo=true&seed={i+100}"
-        im = Image.open(BytesIO(requests.get(img_url, timeout=30).content)).convert("RGB")
+        im = Image.open(BytesIO(requests.get(img_url, timeout=45).content)).convert("RGB")
         im = im.crop((0, 0, im.width, im.height - 48))
         im.save(part_img, "JPEG", quality=95)
 
