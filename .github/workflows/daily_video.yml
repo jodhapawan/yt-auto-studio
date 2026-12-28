@@ -1,1 +1,24 @@
+name: Daily Auto Video Render
+on:
+  schedule:
+    - cron: '30 2 * * *' # Roz subah 8:00 AM IST par auto chalega
+  workflow_dispatch:      # Jab chahein manually bhi Run kar sakte hain
 
+jobs:
+  build-video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          git clone https://github.com/Plachtaa/seed-vc.git
+          pip install -r seed-vc/requirements.txt
+          pip install edge-tts pandas pillow requests
+      - name: Render & Send to Drive
+        env:
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+        run: python render_video.py
