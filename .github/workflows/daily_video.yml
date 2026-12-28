@@ -1,8 +1,9 @@
 name: Daily Auto Video Render
+
 on:
   schedule:
-    - cron: '30 2 * * *' # Roz subah 8:00 AM IST par auto chalega
-  workflow_dispatch:      # Jab chahein manually bhi Run kar sakte hain
+    - cron: '30 2 * * *'
+  workflow_dispatch:
 
 jobs:
   build-video:
