@@ -10,16 +10,13 @@ WEB_APP_URL = os.environ["APPS_SCRIPT_URL"]
 print("1. Sheet padh rahe hain...")
 df = pd.read_csv(f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv")
 df.columns = [c.strip() for c in df.columns]
-print("Columns mile:", list(df.columns))
-
 ready_rows = df[df["Status"].astype(str).str.strip().str.upper() == "SCRIPT_READY"]
 print(f"SCRIPT_READY rows mili: {len(ready_rows)}")
 
 if len(ready_rows) == 0:
-    print("Koi SCRIPT_READY row nahi mili! Sheet ka Status column check karein.")
+    print("Koi SCRIPT_READY row nahi mili!")
     exit(0)
 
-# 2. my_voice.wav download karke studio-clean banayein
 print("2. Voice sample download ho rahi hai...")
 with open("raw_voice.wav", "wb") as f:
     f.write(requests.get(VOICE_URL).content)
@@ -32,13 +29,13 @@ subprocess.run([
 
 for _, row in ready_rows.iterrows():
     ep_no = str(row["Episode NO"]).strip().replace(" ", "_")
-    raw_script = str(row["Full_Script"]).strip()
+    raw_script = str(row["Full_Script"]).strip().replace("**", "")
     print(f"3. Video banana shuru: {ep_no}")
 
     pairs = re.findall(r'\[SCENE_IMG:\s*(.*?)\]\s*\[VOICE:\s*(.*?)\]', raw_script, re.DOTALL)
     if not pairs:
-        sents = [s.strip() for s in re.split(r'(?<=[.!?।])\s+', raw_script) if s.strip()]
-        pairs = [(s[:150], " ".join(sents[i:i+3])) for i in range(0, len(sents), 3)]
+        sents = [x.strip() for x in re.split(r'(?<=[.!?।])\s+', raw_script) if x.strip()]
+        pairs = [(sents[i][:150], " ".join(sents[i:i+3])) for i in range(0, len(sents), 3)]
 
     print(f"Total scenes mile: {len(pairs)}")
     clips = []
